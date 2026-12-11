@@ -280,6 +280,7 @@ class AppState(val store: Store) {
         var hit = 0
         val targets = uins.take(20)
         try {
+            withContext(Dispatchers.IO) {
             for ((index, uin) in targets.withIndex()) {
                 busyText = "扫描 ${index + 1}/${targets.size}"
                 val result = try {
@@ -305,6 +306,7 @@ class AppState(val store: Store) {
                     }
                 }
                 delay(300)
+            }
             }
             mapVersion++
             toast = "扫描完成：$hit / ${targets.size} 拿到 IP"
@@ -437,7 +439,8 @@ class AppState(val store: Store) {
         busyText = text
         lastError = null
         try {
-            block()
+            // 所有网络调用都是阻塞式 OkHttp，必须在 IO 线程执行
+            withContext(Dispatchers.IO) { block() }
         } catch (e: Exception) {
             lastError = e.message ?: e.javaClass.simpleName
             toast = lastError
