@@ -7,24 +7,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.miniplay.recon.core.AppState
-import dev.miniplay.recon.core.formatTs
-import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun HomeScreen(state: AppState) {
-    val scope = rememberCoroutineScope()
     val sess = state.session
 
     LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -34,45 +27,25 @@ fun HomeScreen(state: AppState) {
                 Column {
                     Text(
                         text = sess?.nickname?.ifBlank { "迷你号 ${sess.uin}" } ?: "未登录",
-                        style = MiuixTheme.textStyles.title4,
+                        style = MiuixTheme.textStyles.title2,
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "迷你号 ${sess?.uin ?: "-"} · 等级 ${sess?.level ?: 0}",
-                        style = MiuixTheme.textStyles.body2,
+                        text = "迷你号 ${sess?.uin ?: "-"} · Lv ${sess?.level ?: 0}",
+                        style = MiuixTheme.textStyles.footnote1,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    KeyValue("登录时间", formatTs(sess?.loginAt))
-                    KeyValue("token 长度", "${sess?.token?.length ?: 0} 字符")
-                    KeyValue(
-                        "会话票据",
-                        if (sess?.isSignFresh == true) "s2t 有效" else "s2t 已过期",
-                        if (sess?.isSignFresh == true) {
-                            MiuixTheme.colorScheme.primary
-                        } else {
-                            MiuixTheme.colorScheme.error
-                        },
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    MiuixButton(
-                        text = "刷新会话",
-                        onClick = { state.launch { state.refreshSession() } },
-                        enabled = !state.busy,
-                        colors = ButtonDefaults.buttonColors(),
-                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
         }
 
         item {
-            SectionTitle("天网数据")
+            SectionTitle("天网")
             GroupCard {
                 Column {
-                    KeyValue("buddy 表条目", "${state.friends.size}")
-                    KeyValue("带 IP 条目", "${state.friends.count { it.hasIp }}")
-                    KeyValue("已解析归属地", "${state.friends.count { it.area.isNotBlank() }}")
+                    KeyValue("buddy 条目", "${state.friends.size}")
+                    KeyValue("带 IP", "${state.friends.count { it.hasIp }}")
+                    KeyValue("已定位", "${state.friends.count { it.area.isNotBlank() }}")
                     Spacer(Modifier.height(12.dp))
                     MiuixButton(
                         text = "拉取 buddy 表",
@@ -86,19 +59,7 @@ fun HomeScreen(state: AppState) {
         }
 
         item {
-            SectionTitle("能做的事")
-            GroupCard {
-                Column {
-                    Bullet("好友 / 待审申请 / 关注对象的 IP 与设备指纹")
-                    Bullet("任意迷你号资料卡（无 IP，服务端已过滤）")
-                    Bullet("关注 → 读 baseinfo → 取关回滚的反查链路")
-                    Bullet("IP 归属地 + 天网地图落点")
-                }
-            }
-        }
-
-        item {
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(16.dp))
             TextButton(
                 text = "退出登录",
                 onClick = { state.logout() },
@@ -109,21 +70,5 @@ fun HomeScreen(state: AppState) {
             )
             Spacer(Modifier.height(24.dp))
         }
-    }
-}
-
-@Composable
-private fun Bullet(text: String) {
-    androidx.compose.foundation.layout.Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 3.dp),
-    ) {
-        Text("· ", style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.primary)
-        Text(
-            text = text,
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurfaceContainer,
-        )
     }
 }

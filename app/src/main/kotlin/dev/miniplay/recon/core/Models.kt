@@ -108,3 +108,23 @@ fun formatTs(value: Any?): String {
     val sdf = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.CHINA)
     return sdf.format(java.util.Date(number * 1000))
 }
+
+/** 玩家作品（地图） */
+data class Work(
+    val id: Long,
+    val name: String,
+    val memo: String,
+    val downloads: Long,
+    val size: Long,
+    val like: Long,
+    val collect: Long,
+    val lastTime: Long,
+    val label: Int,
+) {
+    val sizeText: String
+        get() = when {
+            size >= 1024 * 1024 -> "%.1f MB".format(size / 1024.0 / 1024.0)
+            size >= 1024 -> "%.0f KB".format(size / 1024.0)
+            else -> "$size B"
+        }
+}

@@ -174,7 +174,14 @@ class AppState(val store: Store) {
         } catch (e: Exception) {
             Profile(uin = uin, ok = false, error = e.message ?: "查询失败")
         }
-        detail = detail?.copy(profile = prof, loading = "")
+        detail = detail?.copy(profile = prof, loading = "查作品")
+
+        val works = try {
+            Friends.userMaps(ensureSign(), uin)
+        } catch (_: Exception) {
+            emptyList()
+        }
+        detail = detail?.copy(works = works, worksLoaded = true, loading = "")
 
         if (autoLookup && mask and 16 == 0) {
             busyText = "自动反查 $uin"
@@ -534,6 +541,8 @@ data class PlayerDetail(
     val relation: Int = 0,
     val profile: Profile? = null,
     val lookup: LookupResult? = null,
+    val works: List<Work> = emptyList(),
+    val worksLoaded: Boolean = false,
     val loading: String = "",
 ) {
     val relationText: String get() = relationLabel(relation)

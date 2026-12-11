@@ -57,6 +57,13 @@ object Friends {
         val role = MsgPack.asMap(profile["RoleInfo"]) ?: emptyMap()
         val header = MsgPack.asMap(profile["header2"]) ?: emptyMap()
         val gender = MsgPack.asLong(profile["gender"])?.toInt() ?: 0
+        val headId = MsgPack.asLong(role["head_id"])?.toInt() ?: 0
+        // 头像走 roleicon，header2.url 是个人主页头图，不是头像
+        val avatar = if (headId > 0) {
+            "https://map1.mini1.cn/roleicon/$headId.png"
+        } else {
+            MsgPack.asString(header["url"]) ?: ""
+        }
         return Profile(
             uin = MsgPack.asLong(profile["uin"]) ?: uin,
             ok = true,
@@ -72,7 +79,7 @@ object Friends {
             lastLogin = formatTs(profile["last_login_time"]),
             downloads = MsgPack.asLong(profile["all_download_count"]) ?: 0,
             mood = MsgPack.asString(profile["mood_text"]) ?: "",
-            avatar = MsgPack.asString(header["url"]) ?: "",
+            avatar = avatar,
         )
     }
 
@@ -164,6 +171,44 @@ object Friends {
         } catch (_: Exception) {
             -1
         }
+    }
+
+    /**
+     * 玩家作品列表：miniw/map act=search_user_maps
+     *
+     * 返回 Lua 表，取 map_info_list，键是作品 id。
+     */
+    fun userMaps(session: Session, uin: Long, host: String = "http://map0.mini1.cn:8080"): List<Work> {
+        val now = System.currentTimeMillis() / 1000
+        val auth = Crypto.md5("$now${session.s2}${session.uin}")
+        val url = buildString {
+            append(host.trimEnd('/'))
+            append("/miniw/map/?act=search_user_maps&ctype=0&op_uin=").append(uin)
+            append("&playable=1")
+            append("&time=").append(now)
+            append("&auth=").append(auth)
+            append("&s2t=").append(session.s2t)
+            append("&uin=").append(session.uin)
+            append("&ver=1.59.0&apiid=13&lang=0&country=CN")
+        }
+        val text = Net.get(url, mapOf("User-Agent" to "Mozilla/5.0"), timeoutSec = 20)
+        val root = LuaTable.parse(text) as? Map<*, *> ?: return emptyList()
+        val list = root["map_info_list"] as? Map<*, *> ?: return emptyList()
+        return list.entries.mapNotNull { (key, value) ->
+            val id = key.toString().toLongOrNull() ?: return@mapNotNull null
+            val item = value as? Map<*, *> ?: return@mapNotNull null
+            Work(
+                id = id,
+                name = (item["name"] as? String).orEmpty(),
+                memo = (item["memo"] as? String).orEmpty(),
+                downloads = MsgPack.asLong(item["download_count"]) ?: 0,
+                size = MsgPack.asLong(item["size"]) ?: 0,
+                like = MsgPack.asLong(item["like"]) ?: 0,
+                collect = MsgPack.asLong(item["collectc"]) ?: 0,
+                lastTime = MsgPack.asLong(item["last_time"]) ?: 0,
+                label = (MsgPack.asLong(item["label"]) ?: 0).toInt(),
+            )
+        }.sortedByDescending { it.downloads }
     }
 
     fun resultText(code: Int): String = when (code) {

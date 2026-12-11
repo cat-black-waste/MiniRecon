@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.miniplay.recon.core.AppState
 import dev.miniplay.recon.core.PlayerDetail
+import dev.miniplay.recon.core.formatTs
 import dev.miniplay.recon.core.maskIp
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Button
@@ -80,17 +82,28 @@ fun PlayerScreen(state: AppState, detail: PlayerDetail) {
                 SectionTitle("资料")
                 GroupCard {
                     Column {
-                        Text(
-                            text = profile?.nickname?.ifBlank { "迷你号 ${detail.uin}" }
-                                ?: "迷你号 ${detail.uin}",
-                            style = MiuixTheme.textStyles.title2,
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = "迷你号 ${detail.uin}",
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Avatar(
+                                url = profile?.avatar.orEmpty(),
+                                fallback = profile?.nickname.orEmpty(),
+                                size = 64,
+                                corner = 20,
+                            )
+                            Spacer(Modifier.width(14.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = profile?.nickname?.ifBlank { "迷你号 ${detail.uin}" }
+                                        ?: "迷你号 ${detail.uin}",
+                                    style = MiuixTheme.textStyles.title2,
+                                )
+                                Spacer(Modifier.height(3.dp))
+                                Text(
+                                    text = "迷你号 ${detail.uin}",
+                                    style = MiuixTheme.textStyles.footnote1,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                )
+                            }
+                        }
                         Spacer(Modifier.height(10.dp))
                         if (profile == null) {
                             KeyValue("状态", "查询中…")
@@ -104,6 +117,61 @@ fun PlayerScreen(state: AppState, detail: PlayerDetail) {
                             KeyValue("最后登录", profile.lastLogin)
                             KeyValue("作品下载", profile.downloads.toString())
                             if (profile.mood.isNotBlank()) KeyValue("签名", profile.mood)
+                        }
+                    }
+                }
+            }
+
+            item {
+                SectionTitle("作品")
+                GroupCard {
+                    Column {
+                        val works = detail.works
+                        when {
+                            !detail.worksLoaded -> Text(
+                                text = "加载中…",
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
+                            works.isEmpty() -> Text(
+                                text = "没有公开作品",
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
+                            else -> works.take(6).forEachIndexed { index, work ->
+                                if (index > 0) {
+                                    androidx.compose.foundation.layout.Spacer(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 6.dp)
+                                            .height(1.dp)
+                                            .background(MiuixTheme.colorScheme.dividerLine),
+                                    )
+                                }
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    Text(
+                                        text = work.name.ifBlank { "作品 ${work.id}" },
+                                        style = MiuixTheme.textStyles.body1,
+                                        maxLines = 1,
+                                    )
+                                    if (work.memo.isNotBlank()) {
+                                        Spacer(Modifier.height(2.dp))
+                                        Text(
+                                            text = work.memo,
+                                            style = MiuixTheme.textStyles.footnote1,
+                                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                            maxLines = 2,
+                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    Spacer(Modifier.height(3.dp))
+                                    Text(
+                                        text = "下载 ${work.downloads} · 点赞 ${work.like} · ${work.sizeText} · ${formatTs(work.lastTime)}",
+                                        style = MiuixTheme.textStyles.footnote2,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
