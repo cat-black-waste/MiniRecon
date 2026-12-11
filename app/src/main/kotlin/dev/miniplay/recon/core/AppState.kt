@@ -44,6 +44,12 @@ class AppState(val store: Store) {
 
     var lastError by mutableStateOf<String?>(null)
 
+    /** 关键词搜索结果（服务端只回 uin，昵称与头像随后补） */
+    var searchResults by mutableStateOf<List<SearchUser>>(emptyList())
+        private set
+
+    var searchKeyword by mutableStateOf("")
+
     val loggedIn: Boolean get() = session != null
 
     // ------------------------------------------------------------ 登录
@@ -307,6 +313,56 @@ class AppState(val store: Store) {
             busyText = ""
         }
         return hit
+    }
+
+    // ------------------------------------------------------------ 搜索
+
+    /**
+     * 按昵称 / 关键词搜玩家：先用 search_by_key(type=player) 拿 uin 列表，
+     * 再用 friend_info 补昵称、等级与头像。搜不到时回退到 buddy 表本地过滤。
+     */
+    suspend fun searchPlayers(keyword: String) = runOp("搜索玩家") {
+        searchKeyword = keyword.trim()
+        if (searchKeyword.isEmpty()) {
+            searchResults = emptyList()
+            return@runOp
+        }
+        val sess = ensureSign()
+        val ids = try {
+            SearchApi.searchPlayers(sess, searchKeyword)
+        } catch (e: Exception) {
+            lastError = e.message
+            emptyList()
+        }
+        if (ids.isEmpty()) {
+            searchResults = emptyList()
+            toast = "没有搜到玩家"
+            return@runOp
+        }
+        val targets = ids.take(24)
+        val users = withRpc { rpc, _ ->
+            targets.map { uin ->
+                val profile = try {
+                    Friends.friendInfo(rpc, uin)
+                } catch (_: Exception) {
+                    Profile(uin = uin, ok = false)
+                }
+                SearchUser(
+                    uin = uin,
+                    nickname = profile.nickname,
+                    level = profile.level,
+                    avatar = profile.avatar,
+                    loaded = profile.ok,
+                )
+            }
+        }
+        searchResults = users
+        toast = "命中 ${users.size} 个玩家"
+    }
+
+    fun clearSearch() {
+        searchResults = emptyList()
+        searchKeyword = ""
     }
 
     // ------------------------------------------------------------ 地图

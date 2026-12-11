@@ -100,7 +100,7 @@ fun LoginScreen(state: AppState) {
                         onClick = {
                             if (uin.isBlank() || password.isBlank()) {
                                 state.toast = "先填迷你号和密码"
-                                return@Button
+                                return@MiuixButton
                             }
                             scope.launch { state.login(uin.trim(), password) }
                         },

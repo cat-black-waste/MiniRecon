@@ -18,9 +18,7 @@ data class Session(
     /** conn 握手只能拿到短票据，s2t 超过 3 分钟就要重握手 */
     val isSignFresh: Boolean
         get() = s2t.isNotBlank() &&
-            (System.currentTimeMillis() / 1000 - s2t.toLongOrNull().orZero()) < 180
-
-    private fun String?.orZero(): Long = this?.toLongOrNull() ?: 0L
+            (System.currentTimeMillis() / 1000 - (s2t.toLongOrNull() ?: 0L)) < 180
 }
 
 /** buddy 表里的一条（好友 / 待审申请 / 关注 / 黑名单） */

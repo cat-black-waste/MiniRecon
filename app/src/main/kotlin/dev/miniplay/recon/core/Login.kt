@@ -37,7 +37,7 @@ object Login {
 
     suspend fun loginAccount(uin: String, password: String): Result {
         val step1 = miniLogin(uin, password)
-        val step2 = loginV3(step1.first, step1.second)
+        val step2 = loginV3(step1.second, step1.first)
         val sign = step2.optString("sign", "")
         val auth = step2.optJSONObject("authinfo") ?: JSONObject()
         val base = step2.optJSONObject("baseinfo") ?: JSONObject()
