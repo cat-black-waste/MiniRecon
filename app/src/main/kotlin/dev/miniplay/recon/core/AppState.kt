@@ -334,7 +334,9 @@ class AppState(val store: Store) {
             SearchApi.searchPlayers(sess, searchKeyword)
         } catch (e: Exception) {
             lastError = e.message
-            emptyList()
+            searchResults = emptyList()
+            toast = e.message
+            return@runOp
         }
         if (ids.isEmpty()) {
             searchResults = emptyList()
@@ -426,8 +428,14 @@ class AppState(val store: Store) {
             val sess = ensureSign()
             val rpc = ConnRpc()
             try {
-                rpc.connect(connUrl(), sess.token)
-                block(rpc, sess)
+                // 每次握手都会换一张新 s2/s2t，回写会话，后续 HTTP 用同一份
+                val sign = rpc.connect(connUrl(), sess.token)
+                val s2 = sign.substringBefore('_')
+                val s2t = if (sign.contains('_')) sign.substringAfter('_') else ""
+                val fresh = sess.copy(gameSign = sign, s2 = s2, s2t = s2t)
+                session = fresh
+                store.session = fresh
+                block(rpc, fresh)
             } finally {
                 rpc.close()
             }

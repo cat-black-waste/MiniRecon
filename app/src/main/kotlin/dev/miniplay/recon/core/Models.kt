@@ -15,10 +15,10 @@ data class Session(
     val isTokenFresh: Boolean
         get() = token.isNotBlank()
 
-    /** conn 握手只能拿到短票据，s2t 超过 3 分钟就要重握手 */
+    /** s2t 是短票据，实测约 1 分钟有效；留 40 秒余量就重握手 */
     val isSignFresh: Boolean
         get() = s2t.isNotBlank() &&
-            (System.currentTimeMillis() / 1000 - (s2t.toLongOrNull() ?: 0L)) < 180
+            (System.currentTimeMillis() / 1000 - (s2t.toLongOrNull() ?: 0L)) < 40
 }
 
 /** buddy 表里的一条（好友 / 待审申请 / 关注 / 黑名单） */

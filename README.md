@@ -10,7 +10,7 @@ Miuix 0.9.5-rc02 风格的迷你世界网络查询工具：登录建 token，查
 | 天网 | buddy 表全量（关系位区分好友/待审/关注/黑名单），IP、归属地、运营商、机型、系统；导出 JSON / CSV；批量反查前 20 个 |
 | 搜索 | 按昵称 / 关键词搜全服玩家（`search_by_key type=player`），横向展览页（头像 + 名称 + 等级）与紧凑列表，点进玩家详细页 |
 | 详细页 | 资料卡、关系、关注/取关、自动反查 IP（关注 → 读 baseinfo → 取关）、保留关注开关 |
-| 地图 | 本地 Leaflet 页面 + 高德瓦片，WGS→GCJ 换算，按 IP 归属地落点 |
+| 地图 | 原生 osmdroid MapView + 高德瓦片，WGS→GCJ 换算，按 IP 归属地落点，点标记看详情 |
 | 设置 | 会话信息、刷新 s2/s2t、清除会话、导出目录 |
 
 按昵称搜索走实测可用的接口：
@@ -70,7 +70,7 @@ GitHub Actions 在 `.github/workflows/android.yml`：push 到 main 或手动触�
 ## 第三方
 
 - [Miuix](https://github.com/compose-miuix-ui/miuix) 0.9.5-rc02（Apache-2.0）
-- [Leaflet](https://leafletjs.com) 1.9.4（BSD-2-Clause），本地副本在 `app/src/main/assets/vendor`
+- [osmdroid](https://github.com/osmdroid/osmdroid) 6.1.20（Apache-2.0）
 - OkHttp 4.12.0（Apache-2.0）
 
 底图使用高德栅格瓦片，归属地与坐标换算只在本地完成。

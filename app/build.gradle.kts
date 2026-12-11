@@ -92,4 +92,5 @@ dependencies {
     implementation(libs.kyant.shapes)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.okhttp)
+    implementation(libs.osmdroid)
 }
