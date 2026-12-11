@@ -70,9 +70,12 @@ fun SearchScreen(state: AppState) {
                                 if (keyword.isBlank()) {
                                     state.toast = "先输入昵称或关键词"
                                 } else {
+                                    // 先搜索；pageCount 为 0 时 scrollToPage 会抛异常并取消协程
                                     scope.launch {
-                                        pagerState.scrollToPage(0)
                                         state.searchPlayers(keyword)
+                                        if (state.searchResults.isNotEmpty()) {
+                                            runCatching { pagerState.scrollToPage(0) }
+                                        }
                                     }
                                 }
                             },
