@@ -117,13 +117,14 @@ fun EmptyHint(text: String) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 28.dp),
+            .padding(horizontal = 28.dp, vertical = 28.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
             style = MiuixTheme.textStyles.body2,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
     }
 }
