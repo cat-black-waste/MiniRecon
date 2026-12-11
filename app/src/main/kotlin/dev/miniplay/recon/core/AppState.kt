@@ -227,14 +227,40 @@ class AppState(val store: Store) {
         if (result.ip == null) toast = result.note.ifBlank { "没有拿到 IP" }
     }
 
-    /** 反查链路：关注 → 读 baseinfo → 取关，返回完整结果 */
+    /**
+     * 反查链路：优先复用 buddy 表里已有的条目；不在表里才关注 → 读 baseinfo → 取关。
+     *
+     * 不能无条件先关注：目标已经关注时会回 17（已关注），旧逻辑直接当失败，
+     * 结果明细页永远拿不到 IP。
+     */
     private suspend fun doLookup(uin: Long, keep: Boolean): LookupResult {
         val sess = ensureSign()
+        busyText = "检查 buddy 表"
+        val existing = try {
+            withRpc { rpc, _ ->
+                val relations = Friends.friendRelations(rpc)
+                Friends.baseInfo(rpc).mapNotNull { Friends.toRow(it, relations) }
+                    .firstOrNull { it.uin == uin }
+            }
+        } catch (_: Exception) {
+            null
+        }
+        if (existing?.ip != null) {
+            return rowResult(
+                existing,
+                followed = existing.relation and 16 != 0,
+                rollbackOk = true,
+                note = "已在 buddy 表",
+            )
+        }
+
         busyText = "关注 $uin"
         val followCode = Friends.attention(
             own = sess.uin, target = uin, op = 1, s2 = sess.s2, s2t = sess.s2t,
         )
-        if (followCode != 0) {
+        val followedByUs = followCode == 0
+        // 17 = 已经关注 / 关注数满，表里本来就有，继续读
+        if (followCode != 0 && followCode != 17) {
             return LookupResult(
                 uin = uin, nickname = "", ip = null, area = "", isp = "", model = "",
                 system = "", lastLogin = "", relation = 0, followed = false,
@@ -242,6 +268,7 @@ class AppState(val store: Store) {
             )
         }
         delay(1200)
+
         busyText = "读取 baseinfo"
         val row = try {
             withRpc { rpc, _ ->
@@ -254,35 +281,59 @@ class AppState(val store: Store) {
             null
         }
 
-        val rollbackOk: Boolean
-        if (keep) {
-            rollbackOk = true
-        } else {
-            busyText = "取关回滚"
-            rollbackOk = Friends.attention(
-                own = sess.uin, target = uin, op = 0, s2 = sess.s2, s2t = sess.s2t,
-            ) == 0
+        // 只有本次关注成功的才回滚；原本就关注的保持原状
+        val rollbackOk: Boolean = when {
+            !followedByUs -> true
+            keep -> true
+            else -> {
+                busyText = "取关回滚"
+                Friends.attention(
+                    own = sess.uin, target = uin, op = 0, s2 = sess.s2, s2t = sess.s2t,
+                ) == 0
+            }
         }
 
-        val area = row?.ip?.let { Geo.lookup(it) }
-        return LookupResult(
-            uin = uin,
-            nickname = row?.nickname ?: "",
-            ip = row?.ip,
-            area = area?.text ?: "",
-            isp = area?.isp ?: "",
-            model = row?.model ?: "",
-            system = row?.system ?: "",
-            lastLogin = row?.lastLogin ?: "",
-            relation = row?.relation ?: 0,
+        if (row == null) {
+            return LookupResult(
+                uin = uin, nickname = "", ip = null, area = "", isp = "", model = "",
+                system = "", lastLogin = "", relation = 0,
+                followed = followedByUs || followCode == 17,
+                rollbackOk = rollbackOk,
+                note = if (followCode == 17) "已关注但没读到 baseinfo" else "目标未出现在 buddy 表",
+            )
+        }
+        return rowResult(
+            row,
             followed = true,
             rollbackOk = rollbackOk,
             note = when {
-                row == null -> "目标未出现在 buddy 表"
                 row.ip == null -> "服务端没给 IP"
                 keep -> "已保留关注"
                 else -> ""
             },
+        )
+    }
+
+    private suspend fun rowResult(
+        row: FriendRow,
+        followed: Boolean,
+        rollbackOk: Boolean,
+        note: String,
+    ): LookupResult {
+        val area = row.ip?.let { Geo.lookup(it) }
+        return LookupResult(
+            uin = row.uin,
+            nickname = row.nickname,
+            ip = row.ip,
+            area = area?.text ?: "",
+            isp = area?.isp ?: "",
+            model = row.model,
+            system = row.system,
+            lastLogin = row.lastLogin,
+            relation = row.relation,
+            followed = followed,
+            rollbackOk = rollbackOk,
+            note = note,
         )
     }
 
