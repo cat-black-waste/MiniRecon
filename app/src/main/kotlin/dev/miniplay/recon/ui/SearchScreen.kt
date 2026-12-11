@@ -70,8 +70,10 @@ fun SearchScreen(state: AppState) {
                                 if (keyword.isBlank()) {
                                     state.toast = "先输入昵称或关键词"
                                 } else {
-                                    pagerState.scrollToPage(0)
-                                    scope.launch { state.searchPlayers(keyword) }
+                                    scope.launch {
+                                        pagerState.scrollToPage(0)
+                                        state.searchPlayers(keyword)
+                                    }
                                 }
                             },
                             enabled = !state.busy && keyword.isNotBlank(),
