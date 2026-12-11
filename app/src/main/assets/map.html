@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>迷你天网</title>
+<link rel="stylesheet" href="vendor/leaflet.css" />
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #0b0f14; }
+  #map { position: absolute; inset: 0; background: #0b0f14; }
+  .leaflet-container { background: #0b0f14; font-family: -apple-system, "Noto Sans SC", sans-serif; }
+  .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.82) contrast(.95) saturate(.7); }
+  .leaflet-control-attribution {
+    background: rgba(11,15,20,.7) !important; color: #6b7a8f !important;
+    font-size: 9px !important;
+  }
+  .dot {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: #3d8bff; border: 2px solid #0b0f14;
+    box-shadow: 0 0 0 2px rgba(61,139,255,.35), 0 0 14px rgba(61,139,255,.8);
+  }
+  .dot.warn { background: #ff5c5c; box-shadow: 0 0 0 2px rgba(255,92,92,.35), 0 0 14px rgba(255,92,92,.8); }
+  .leaflet-popup-content-wrapper {
+    background: #141b24; color: #e8eef7; border-radius: 14px;
+    box-shadow: 0 8px 28px rgba(0,0,0,.55);
+  }
+  .leaflet-popup-tip { background: #141b24; }
+  .leaflet-popup-content { margin: 12px 14px; font-size: 12px; line-height: 1.55; }
+  .pop-name { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .pop-k { color: #7f8fa6; }
+  .hud {
+    position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 999;
+    background: rgba(20,27,36,.88); border: 1px solid rgba(61,139,255,.22);
+    border-radius: 14px; padding: 9px 12px; color: #cfd9e6; font-size: 11px;
+    display: flex; justify-content: space-between; gap: 10px;
+  }
+  .hud b { color: #6fa8ff; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="hud">
+  <span>落点 <b id="count">0</b></span>
+  <span>省市 <b id="areas">0</b></span>
+  <span id="hint">等待数据…</span>
+</div>
+<script src="vendor/leaflet.js"></script>
+<script>
+(function () {
+  var map = L.map('map', {
+    zoomControl: false,
+    attributionControl: true,
+    preferCanvas: true
+  }).setView([34.5, 108.9], 4);
+
+  L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', {
+    subdomains: ['1', '2', '3', '4'],
+    maxZoom: 18,
+    attribution: '高德地图'
+  }).addTo(map);
+
+  var layer = L.layerGroup().addTo(map);
+  var dots = {};
+
+  // WGS-84 → GCJ-02，高德底图必须换算，否则偏几百米
+  function wgs2gcj(lat, lon) {
+    var a = 6378245.0, ee = 0.00669342162296594323;
+    function outOfChina(lat, lon) {
+      return lon < 72.004 || lon > 137.8347 || lat < 0.8293 || lat > 55.8271;
+    }
+    function transformLat(x, y) {
+      var ret = -100.0 + 2.0 * x + 3.0 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x));
+      ret += (20.0 * Math.sin(6.0 * x * Math.PI) + 20.0 * Math.sin(2.0 * x * Math.PI)) * 2.0 / 3.0;
+      ret += (20.0 * Math.sin(y * Math.PI) + 40.0 * Math.sin(y / 3.0 * Math.PI)) * 2.0 / 3.0;
+      ret += (160.0 * Math.sin(y / 12.0 * Math.PI) + 320 * Math.sin(y * Math.PI / 30.0)) * 2.0 / 3.0;
+      return ret;
+    }
+    function transformLon(x, y) {
+      var ret = 300.0 + x + 2.0 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x));
+      ret += (20.0 * Math.sin(6.0 * x * Math.PI) + 20.0 * Math.sin(2.0 * x * Math.PI)) * 2.0 / 3.0;
+      ret += (20.0 * Math.sin(x * Math.PI) + 40.0 * Math.sin(x / 3.0 * Math.PI)) * 2.0 / 3.0;
+      ret += (150.0 * Math.sin(x / 12.0 * Math.PI) + 300.0 * Math.sin(x / 30.0 * Math.PI)) * 2.0 / 3.0;
+      return ret;
+    }
+    if (outOfChina(lat, lon)) return [lat, lon];
+    var dLat = transformLat(lon - 105.0, lat - 35.0);
+    var dLon = transformLon(lon - 105.0, lat - 35.0);
+    var radLat = lat / 180.0 * Math.PI;
+    var magic = Math.sin(radLat);
+    magic = 1 - ee * magic * magic;
+    var sqrtMagic = Math.sqrt(magic);
+    dLat = (dLat * 180.0) / ((a * (1 - ee)) / (magic * sqrtMagic) * Math.PI);
+    dLon = (dLon * 180.0) / (a / sqrtMagic * Math.cos(radLat) * Math.PI);
+    return [lat + dLat, lon + dLon];
+  }
+
+  function esc(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  window.setPoints = function (points) {
+    layer.clearLayers();
+    dots = {};
+    if (!points || !points.length) {
+      document.getElementById('count').textContent = '0';
+      document.getElementById('areas').textContent = '0';
+      document.getElementById('hint').textContent = '没有带坐标的目标';
+      return;
+    }
+    var bounds = [];
+    var areas = {};
+    points.forEach(function (p) {
+      if (!p.lat || !p.lon) return;
+      var g = wgs2gcj(p.lat, p.lon);
+      var isBlack = p.rel && String(p.rel).indexOf('拉黑') >= 0;
+      var icon = L.divIcon({
+        className: '',
+        html: '<div class="dot' + (isBlack ? ' warn' : '') + '"></div>',
+        iconSize: [16, 16],
+        iconAnchor: [8, 8]
+      });
+      var marker = L.marker(g, { icon: icon }).addTo(layer);
+      marker.bindPopup(
+        '<div class="pop-name">' + esc(p.nick || ('迷你号 ' + p.uin)) + '</div>' +
+        '<div><span class="pop-k">迷你号</span> ' + esc(p.uin) + '</div>' +
+        '<div><span class="pop-k">IP</span> ' + esc(p.ip) + '</div>' +
+        '<div><span class="pop-k">归属地</span> ' + esc(p.area) + '</div>' +
+        '<div><span class="pop-k">运营商</span> ' + esc(p.isp) + '</div>' +
+        '<div><span class="pop-k">机型</span> ' + esc(p.model) + '</div>' +
+        '<div><span class="pop-k">系统</span> ' + esc(p.system) + '</div>' +
+        '<div><span class="pop-k">最后登录</span> ' + esc(p.last) + '</div>'
+      );
+      bounds.push(g);
+      if (p.area) areas[p.area] = 1;
+    });
+    document.getElementById('count').textContent = bounds.length;
+    document.getElementById('areas').textContent = Object.keys(areas).length;
+    document.getElementById('hint').textContent = bounds.length ? '点标记看详情' : '没有带坐标的目标';
+    if (bounds.length === 1) {
+      map.setView(bounds[0], 9);
+    } else if (bounds.length > 1) {
+      map.fitBounds(bounds, { padding: [40, 40], maxZoom: 10 });
+    }
+  };
+})();
+</script>
+</body>
+</html>
