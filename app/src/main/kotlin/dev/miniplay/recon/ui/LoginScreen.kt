@@ -111,6 +111,15 @@ fun LoginScreen(state: AppState) {
                 }
             }
 
+            state.lastError?.let { error ->
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = "登录失败：$error",
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.error,
+                )
+            }
+
             Spacer(Modifier.height(20.dp))
             Text(
                 text = "登录走官方 man_machine/login_v3，token 与 s2/s2t 落盘在应用私有目录；" +

@@ -138,16 +138,16 @@ object Login {
         val url = "https://$LOGIN_HOST:$LOGIN_PORT/man_machine/login_v3?$query"
         val text = Net.get(
             url,
+            // 不要手动加 Accept-Encoding：OkHttp 只有自己加 gzip 时才会透明解压
             mapOf(
                 "User-Agent" to "Rainbow/1.0 (Android_RT; U; Android OS 14 / API-34)",
                 "Accept" to "*/*",
-                "Accept-Encoding" to "deflate, gzip",
             ),
         )
         val json = try {
             JSONObject(text)
         } catch (e: Exception) {
-            throw LoginError("login_v3 返回非 JSON：${text.take(120)}")
+            throw LoginError("login_v3 返回非 JSON（${text.length} 字节）：${text.take(120)}")
         }
         if (json.optInt("code", -1) != 0) {
             throw LoginError("login_v3 失败：${json.optString("msg", text.take(120))}")
