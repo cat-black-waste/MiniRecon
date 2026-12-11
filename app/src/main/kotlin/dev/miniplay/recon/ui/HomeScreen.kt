@@ -57,7 +57,7 @@ fun HomeScreen(state: AppState) {
                     Spacer(Modifier.height(12.dp))
                     MiuixButton(
                         text = "刷新会话",
-                        onClick = { scope.launch { state.refreshSession() } },
+                        onClick = { state.launch { state.refreshSession() } },
                         enabled = !state.busy,
                         colors = ButtonDefaults.buttonColors(),
                         modifier = Modifier.fillMaxWidth(),
@@ -76,7 +76,7 @@ fun HomeScreen(state: AppState) {
                     Spacer(Modifier.height(12.dp))
                     MiuixButton(
                         text = "拉取 buddy 表",
-                        onClick = { scope.launch { state.loadFriends() } },
+                        onClick = { state.launch { state.loadFriends() } },
                         enabled = !state.busy,
                         colors = ButtonDefaults.buttonColorsPrimary(),
                         modifier = Modifier.fillMaxWidth(),

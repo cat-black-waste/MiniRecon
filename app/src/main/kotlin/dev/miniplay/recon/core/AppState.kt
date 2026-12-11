@@ -3,8 +3,12 @@ package dev.miniplay.recon.core
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -14,6 +18,16 @@ import kotlinx.coroutines.withContext
  * 每次需要会话签名的操作前都会检查 s2t 新鲜度，过期就重做 conn 握手。
  */
 class AppState(val store: Store) {
+
+    /**
+     * 应用级作用域：页面切换（例如从列表进详情）会取消 rememberCoroutineScope，
+     * 长任务必须挂在这里，否则登录、反查、搜索会被半路取消。
+     */
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    fun launch(block: suspend () -> Unit) {
+        appScope.launch { block() }
+    }
 
     var session by mutableStateOf(store.session)
         private set
@@ -285,6 +299,8 @@ class AppState(val store: Store) {
                 busyText = "扫描 ${index + 1}/${targets.size}"
                 val result = try {
                     doLookup(uin, keep = false)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     lastError = e.message
                     null
@@ -449,6 +465,8 @@ class AppState(val store: Store) {
         try {
             // 所有网络调用都是阻塞式 OkHttp，必须在 IO 线程执行
             withContext(Dispatchers.IO) { block() }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             lastError = e.message ?: e.javaClass.simpleName
             toast = lastError

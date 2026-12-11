@@ -126,7 +126,7 @@ fun PlayerScreen(state: AppState, detail: PlayerDetail) {
                         Row {
                             MiuixButton(
                                 text = if (followed) "取消关注" else "关注",
-                                onClick = { scope.launch { state.setFollow(detail.uin, !followed) } },
+                                onClick = { state.launch { state.setFollow(detail.uin, !followed) } },
                                 enabled = !state.busy,
                                 colors = if (followed) ButtonDefaults.buttonColors() else ButtonDefaults.buttonColorsPrimary(),
                                 modifier = Modifier
@@ -135,7 +135,7 @@ fun PlayerScreen(state: AppState, detail: PlayerDetail) {
                             )
                             MiuixButton(
                                 text = "刷新资料",
-                                onClick = { scope.launch { state.openPlayer(detail.uin) } },
+                                onClick = { state.launch { state.openPlayer(detail.uin) } },
                                 enabled = !state.busy,
                                 colors = ButtonDefaults.buttonColors(),
                                 modifier = Modifier
@@ -183,7 +183,7 @@ fun PlayerScreen(state: AppState, detail: PlayerDetail) {
                         Spacer(Modifier.height(12.dp))
                         MiuixButton(
                             text = if (state.busy) "反查中…" else "立即反查 IP",
-                            onClick = { scope.launch { state.lookupOnce(detail.uin, keepFollow) } },
+                            onClick = { state.launch { state.lookupOnce(detail.uin, keepFollow) } },
                             enabled = !state.busy,
                             colors = ButtonDefaults.buttonColorsPrimary(),
                             modifier = Modifier.fillMaxWidth(),

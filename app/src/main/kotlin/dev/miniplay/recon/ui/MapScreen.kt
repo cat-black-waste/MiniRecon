@@ -71,7 +71,7 @@ fun MapScreen(state: AppState) {
                 }
                 MiuixButton(
                     text = "刷新",
-                    onClick = { scope.launch { state.loadFriends() } },
+                    onClick = { state.launch { state.loadFriends() } },
                     enabled = !state.busy,
                     colors = ButtonDefaults.buttonColors(),
                 )

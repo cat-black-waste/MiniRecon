@@ -47,7 +47,7 @@ fun SkyScreen(state: AppState) {
                     Spacer(Modifier.height(12.dp))
                     MiuixButton(
                         text = if (state.busy) "拉取中…" else "拉取 buddy 表",
-                        onClick = { scope.launch { state.loadFriends() } },
+                        onClick = { state.launch { state.loadFriends() } },
                         enabled = !state.busy,
                         colors = ButtonDefaults.buttonColorsPrimary(),
                         modifier = Modifier.fillMaxWidth(),
@@ -73,7 +73,7 @@ fun SkyScreen(state: AppState) {
                         onClick = {
                             val targets = state.friends.filter { it.ip == null }.map { it.uin }
                                 .ifEmpty { state.friends.map { it.uin } }
-                            scope.launch { state.scanAll(targets) }
+                            state.launch { state.scanAll(targets) }
                         },
                         enabled = !state.busy && state.friends.isNotEmpty(),
                         colors = ButtonDefaults.buttonColors(),
@@ -92,7 +92,7 @@ fun SkyScreen(state: AppState) {
                 row = row,
                 expanded = deepUin == row.uin,
                 onToggle = { deepUin = if (deepUin == row.uin) null else row.uin },
-                onOpen = { scope.launch { state.openPlayer(row.uin) } },
+                onOpen = { state.launch { state.openPlayer(row.uin) } },
             )
         }
 

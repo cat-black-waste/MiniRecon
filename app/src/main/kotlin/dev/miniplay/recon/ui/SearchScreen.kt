@@ -70,8 +70,8 @@ fun SearchScreen(state: AppState) {
                                 if (keyword.isBlank()) {
                                     state.toast = "先输入昵称或关键词"
                                 } else {
-                                    // 先搜索；pageCount 为 0 时 scrollToPage 会抛异常并取消协程
-                                    scope.launch {
+                                    // 搜索挂应用级作用域，页面切换不会取消；滚动失败无所谓
+                                    state.launch {
                                         state.searchPlayers(keyword)
                                         if (state.searchResults.isNotEmpty()) {
                                             runCatching { pagerState.scrollToPage(0) }
@@ -117,7 +117,7 @@ fun SearchScreen(state: AppState) {
                     ) { page ->
                         val user = results[page]
                         SearchExhibitCard(user = user) {
-                            scope.launch { state.openPlayer(user.uin) }
+                            state.launch { state.openPlayer(user.uin) }
                         }
                     }
                     Row(
@@ -137,7 +137,7 @@ fun SearchScreen(state: AppState) {
 
             item { SectionTitle("全部命中") }
             items(results, key = { it.uin }) { user ->
-                SearchResultRow(user) { scope.launch { state.openPlayer(user.uin) } }
+                SearchResultRow(user) { state.launch { state.openPlayer(user.uin) } }
             }
         }
 

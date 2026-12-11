@@ -102,7 +102,7 @@ fun LoginScreen(state: AppState) {
                                 state.toast = "先填迷你号和密码"
                                 return@MiuixButton
                             }
-                            scope.launch { state.login(uin.trim(), password) }
+                            state.launch { state.login(uin.trim(), password) }
                         },
                         enabled = !state.busy && uin.isNotBlank() && password.isNotBlank(),
                         colors = ButtonDefaults.buttonColorsPrimary(),

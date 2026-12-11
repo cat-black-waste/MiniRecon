@@ -47,7 +47,7 @@ fun SettingsScreen(state: AppState) {
                     Spacer(Modifier.height(12.dp))
                     MiuixButton(
                         text = "刷新 s2/s2t",
-                        onClick = { scope.launch { state.refreshSession() } },
+                        onClick = { state.launch { state.refreshSession() } },
                         enabled = !state.busy,
                         colors = ButtonDefaults.buttonColors(),
                         modifier = Modifier.fillMaxWidth(),
