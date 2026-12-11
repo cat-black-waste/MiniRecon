@@ -8,12 +8,19 @@ Miuix 0.9.5-rc02 风格的迷你世界网络查询工具：登录建 token，查
 | --- | --- |
 | 概览 | 账号卡、token 状态、buddy 表统计、快捷动作 |
 | 天网 | buddy 表全量（关系位区分好友/待审/关注/黑名单），IP、归属地、运营商、机型、系统；导出 JSON / CSV；批量反查前 20 个 |
-| 搜索 | 按昵称或迷你号过滤，横向展览页（头像 + 名称 + 关系 + IP 摘要）与紧凑列表，点进玩家详细页 |
+| 搜索 | 按昵称 / 关键词搜全服玩家（`search_by_key type=player`），横向展览页（头像 + 名称 + 等级）与紧凑列表，点进玩家详细页 |
 | 详细页 | 资料卡、关系、关注/取关、自动反查 IP（关注 → 读 baseinfo → 取关）、保留关注开关 |
 | 地图 | 本地 Leaflet 页面 + 高德瓦片，WGS→GCJ 换算，按 IP 归属地落点 |
 | 设置 | 会话信息、刷新 s2/s2t、清除会话、导出目录 |
 
-命名检索是在已拉取的 buddy 表里做本地过滤：服务端没有公开的按昵称反查迷你号接口（`search_user` 一类的 HTTP 与 conn 方法实测都不可用）。
+按昵称搜索走实测可用的接口：
+
+```text
+GET https://shequ.mini1.cn:8081/miniw/map/?act=search_by_key&type=player&key=<关键词>
+    &time=&auth=md5(time+s2+uin)&s2t=&uin=&ver=1.59.0&apiid=13&lang=0&country=CN
+```
+
+返回 Lua 表字面量 `{["data"]={["ret"]=0,["msg"]={[1]={["id"]="..."},...}}}`，客户端解析 id 列表后用 `buddysvr.friend_info` 补昵称、等级与头像。结果为全服模糊匹配，不限于自己的好友。
 
 ## 协议
 
@@ -24,6 +31,7 @@ Miuix 0.9.5-rc02 风格的迷你世界网络查询工具：登录建 token，查
 3. `wskacchm.mini1.cn:14000/conn` 下发逻辑服地址 → WebSocket 认证帧 `[0, seq, token]` → `s2/s2t`
 4. conn RPC：`buddysvr.friend_list`、`friend_baseinfo_list`、`friend_info`
 5. HTTP 好友服：`attention_friend`（关注/取关），参数按 key 字母序签名，盐 `f5711eb1…`
+6. 玩家搜索：`shequ.mini1.cn:8081/miniw/map/?act=search_by_key&type=player`
 
 帧是 `XXTEA(BE32 长度 + msgpack)`，密钥与登录常量都硬编码在 `core/Crypto.kt`。
 
